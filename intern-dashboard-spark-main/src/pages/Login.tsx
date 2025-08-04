@@ -7,22 +7,53 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { User, Mail, ArrowRight } from "lucide-react";
 
+// Firebase Imports
+import { db } from "@/firebase";
+import { collection, query, where, getDocs } from "firebase/firestore";
+
 const Login = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (name && email) {
-      // Store user data in localStorage (dummy authentication)
-      localStorage.setItem("internUser", JSON.stringify({ name, email }));
-      toast({
-        title: "Welcome to Intern Portal! 🎉",
-        description: `Hello ${name}, you're successfully logged in!`,
-      });
-      navigate("/dashboard");
+      try {
+        // Query Firestore to check if user exists
+        const q = query(
+          collection(db, "interns"),
+          where("name", "==", name),
+          where("email", "==", email)
+        );
+
+        const querySnapshot = await getDocs(q);
+
+        if (!querySnapshot.empty) {
+          // User found in Firestore
+          localStorage.setItem("internUser", JSON.stringify({ name, email }));
+          toast({
+            title: "Welcome to Intern Portal! 🎉",
+            description: `Hello ${name}, you're successfully logged in!`,
+          });
+          navigate("/dashboard");
+        } else {
+          // User not found in Firestore
+          toast({
+            title: "Account Not Found",
+            description: "Please create an account first by signing up.",
+            variant: "destructive",
+          });
+        }
+      } catch (error) {
+        console.error("Error while logging in: ", error);
+        toast({
+          title: "Login Failed",
+          description: "An error occurred while checking your account.",
+          variant: "destructive",
+        });
+      }
     } else {
       toast({
         title: "Missing Information",

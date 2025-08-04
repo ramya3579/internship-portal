@@ -7,6 +7,9 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { User, Mail, ArrowRight, Building } from "lucide-react";
 
+import { db } from "@/firebase";  // <-- Import Firestore db
+import { collection, addDoc, Timestamp } from "firebase/firestore"; // <-- Firestore functions
+
 const Signup = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -14,16 +17,35 @@ const Signup = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (name && email && university) {
-      // Store user data in localStorage (dummy authentication)
-      localStorage.setItem("internUser", JSON.stringify({ name, email, university }));
-      toast({
-        title: "Account Created Successfully! 🎉",
-        description: `Welcome to Intern Portal, ${name}! Let's start fundraising!`,
-      });
-      navigate("/dashboard");
+      try {
+        // Save to Firestore
+        await addDoc(collection(db, "interns"), {
+          name,
+          email,
+          university,
+          createdAt: Timestamp.now()
+        });
+
+        // Optional localStorage for dummy auth
+        localStorage.setItem("internUser", JSON.stringify({ name, email, university }));
+
+        toast({
+          title: "Account Created Successfully! 🎉",
+          description: `Welcome to Intern Portal, ${name}! Let's start fundraising!`,
+        });
+
+        navigate("/dashboard");
+      } catch (error) {
+        console.error("Error adding document: ", error);
+        toast({
+          title: "Signup Failed",
+          description: "Something went wrong while creating your account.",
+          variant: "destructive",
+        });
+      }
     } else {
       toast({
         title: "Missing Information",
